@@ -44,6 +44,15 @@ const routes: Routes = [
     path: 'auto-movi',
     loadChildren: () => import('./auto-movi/auto-movi.module').then( m => m.AutoMoviPageModule)
   },
+  {
+    path: 'not-found',
+    loadChildren: () => import('./not-found/not-found.module').then( m => m.NotFoundPageModule)
+  },
+  {
+    path: '**',
+    redirectTo: 'not-found'
+  },
+
 ];
 
 @NgModule({
