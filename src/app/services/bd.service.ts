@@ -38,6 +38,8 @@ export interface AutoMovimientoRegistrado {
   tipo: 'debito' | 'credito';
 }
 
+//TODO: agregar interfaz valor dolar para el cache diario
+
 @Injectable({
   providedIn: 'root'
 })
@@ -119,6 +121,7 @@ export class BdService {
       )`,
       []
     );
+    //TODO: crear tabla valor_dolar para cache diario del valor del dolar, con fecha y valor
   }
 
   async guardarUsuario(usuario: UsuarioRegistrado): Promise<void> {

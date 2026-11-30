@@ -4,6 +4,7 @@
 
 export const environment = {
   production: false,
+  //TODO reemplazar por la url real de la api de python
   apiUrl: 'https://api.example.com'
 };
 
