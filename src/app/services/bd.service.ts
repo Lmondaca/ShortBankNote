@@ -249,7 +249,7 @@ export class BdService {
 
     await this.db.executeSql('DELETE FROM movimientos WHERE id = ?', [id]);
   }
-  
+
   async agregarAutoMovimiento(autoMovimiento: Pick<AutoMovimientoRegistrado, 'usuario' | 'nombre' | 'monto' | 'frecuencia' | 'fechaFactura' | 'tipo'>): Promise<void> {
     await this.listo;
 
@@ -301,6 +301,16 @@ export class BdService {
     }
 
     await this.db.executeSql('DELETE FROM auto_movimientos WHERE id = ?', [id]);
+  }
+  
+  async actualizarFechaFacturaAutoMovimiento(id: number, fechaFactura: string): Promise<void> {
+    await this.listo;
+
+    if (!this.db) {
+      throw new Error('SQLite no está disponible en este entorno (solo funciona en el dispositivo nativo).');
+    }
+
+    await this.db.executeSql('UPDATE auto_movimientos SET fecha_factura = ? WHERE id = ?', [fechaFactura, id]);
   }
 
 }

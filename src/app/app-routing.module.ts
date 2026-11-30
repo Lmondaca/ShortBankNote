@@ -60,6 +60,12 @@ const routes: Routes = [
     path: '**',
     redirectTo: 'not-found'
   },
+  {
+    path: 'auto-movimientos',
+    canActivate: [authGuard],
+    loadChildren: () => import('./auto-movimientos/auto-movimientos.module').then( m => m.AutoMovimientosPageModule)
+  },
+
 
 ];
 
