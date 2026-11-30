@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
-import { MovimientoService } from '../services/movimiento.service';
+import { BdService } from '../services/bd.service';
+import { UsuarioService } from '../services/usuario.service';
 
 @Component({
   selector: 'app-movimiento',
@@ -19,34 +20,42 @@ export class MovimientoPage {
   constructor(
     private router: Router,
     private alertController: AlertController,
-    private movimientoService: MovimientoService
+    private bdService: BdService,
+    private usuarioService: UsuarioService
   ) { }
 
-    async guardar() {
-    this.movimientoService.agregar({
-      descripcion: this.descripcion,
-      monto: this.monto ?? 0,
-      tipo: this.tipo,
-      fechaMovimiento: this.fechaMovimiento ?? new Date()
-    });
+  async guardar() {
+    try {
+      await this.bdService.agregarMovimiento({
+        usuario: this.usuarioService.usuario,
+        descripcion: this.descripcion,
+        monto: this.monto ?? 0,
+        tipo: this.tipo,
+        fechaMovimiento: (this.fechaMovimiento ?? new Date()).toISOString()
+      });
 
-    const alert = await this.alertController.create({
-      header: 'Movimiento',
-      message: 'Movimiento guardado correctamente.',
-      buttons: ['OK']
-    });
-    await alert.present();
+      const alert = await this.alertController.create({
+        header: 'Movimiento',
+        message: 'Movimiento guardado correctamente.',
+        buttons: ['OK']
+      });
+      await alert.present();
 
-    this.descripcion = '';
-    this.monto = null;
-    this.tipo = 'debito';
-    this.fechaMovimiento = new Date();
+      this.descripcion = '';
+      this.monto = null;
+      this.tipo = 'debito';
+      this.fechaMovimiento = new Date();
+    } catch (error) {
+      const alert = await this.alertController.create({
+        header: 'Error',
+        message: 'No se pudo guardar el movimiento.',
+        buttons: ['OK']
+      });
+      await alert.present();
+    }
   }
 
   irMovimientos() {
     this.router.navigate(['/movimientos']);
   }
-
-
-
 }
