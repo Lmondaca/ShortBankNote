@@ -35,7 +35,7 @@ Aplicación móvil para el registro y control de finanzas personales (movimiento
 
 ## Requisitos Previos
 
-- [Node.js](https://nodejs.org/) (versión 20.x o superior, requerida por Angular 20)
+- [Node.js](https://nodejs.org/) (`^20.19.0`, `^22.12.0` o `>=24.0.0`, según requiere Angular CLI 20)
 - [npm](https://www.npmjs.com/) (viene con Node.js)
 - [Ionic CLI](https://ionicframework.com/docs/cli)
 - Para Android: [Android Studio](https://developer.android.com/studio) con un SDK y un emulador o dispositivo físico
@@ -89,6 +89,17 @@ ng test
 ng lint
 ```
 
+### Consumo de APIs (base genérica)
+
+El proyecto incluye una base lista para consumir servicios HTTP externos en el futuro:
+
+- `HttpClient` está habilitado globalmente en `AppModule` mediante `provideHttpClient()` (reemplazo moderno de `HttpClientModule`).
+- `ApiService` (`src/app/services/api.service.ts`) expone métodos genéricos `get`, `post`, `put` y `delete`, tipados con generics y construidos sobre `environment.apiUrl`.
+- `environment.apiUrl` (en `src/environments/environment.ts` y `environment.prod.ts`) centraliza la URL base de la API; hoy es un valor de ejemplo (`https://api.example.com`) que debe reemplazarse cuando exista un backend real.
+
+Para consumir un endpoint desde cualquier página o servicio, basta con inyectar `ApiService` y llamar, por ejemplo, `this.apiService.get<MiTipo>('recurso')`.
+
+
 ## Estructura del Proyecto
 
 - `src/app/` - Páginas y lógica de la aplicación
@@ -100,7 +111,7 @@ ng lint
   - `resumen/` - Resumen y balance
   - `not-found/` - Página 404
   - `guards/` - `authGuard` para rutas protegidas
-  - `services/` - `BdService` (SQLite), `UsuarioService` (sesión), `MovimientoService`, `AutoMoviService`
+  - `services/` - Servicios compartidos (`UsuarioService` para la sesión, `BdService` para SQLite, `ApiService` para consumo de APIs HTTP, movimientos, movimientos automáticos)
 - `src/assets/` - Recursos estáticos
 - `src/environments/` - Configuraciones de entorno
 - `src/theme/` - Estilos globales y variables
