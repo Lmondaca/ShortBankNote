@@ -27,5 +27,5 @@ export class ApiService {
   delete<T>(path: string): Observable<T> {
     return this.http.delete<T>(`${this.baseUrl}/${path}`);
   }
-
+  //TODO: Crear api de python para rescatar valor de dolar.
 }

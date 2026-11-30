@@ -53,6 +53,11 @@ const routes: Routes = [
     loadChildren: () => import('./auto-movi/auto-movi.module').then( m => m.AutoMoviPageModule)
   },
   {
+    path: 'auto-movimientos',
+    canActivate: [authGuard],
+    loadChildren: () => import('./auto-movimientos/auto-movimientos.module').then( m => m.AutoMovimientosPageModule)
+  },
+  {
     path: 'not-found',
     loadChildren: () => import('./not-found/not-found.module').then( m => m.NotFoundPageModule)
   },
