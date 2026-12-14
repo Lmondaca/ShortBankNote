@@ -48,11 +48,6 @@ const routes: Routes = [
     loadChildren: () => import('./resumen/resumen.module').then( m => m.ResumenPageModule)
   },
   {
-    path: 'auto-movi',
-    canActivate: [authGuard],
-    loadChildren: () => import('./auto-movi/auto-movi.module').then( m => m.AutoMoviPageModule)
-  },
-  {
     path: 'auto-movimientos',
     canActivate: [authGuard],
     loadChildren: () => import('./auto-movimientos/auto-movimientos.module').then( m => m.AutoMovimientosPageModule)
