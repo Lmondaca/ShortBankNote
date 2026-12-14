@@ -159,3 +159,31 @@ Se dejó preparada la estructura para mostrar el valor del dólar, pero aún no 
 - **Semana 4:** Página 404, `authGuard` para rutas protegidas, persistencia de usuarios con SQLite nativo y plataforma Android con Capacitor.
 - **Semana 5:** Base genérica para consumo de APIs HTTP (`ApiService`, `provideHttpClient()`, `environment.apiUrl`).
 - **Semana 6:** Persistencia en SQLite de perfiles, movimientos y movimientos automáticos (tablas `perfiles`, `movimientos` y `auto_movimientos`); las páginas Perfil, Movimiento, Movimientos, Movimiento Automático y Resumen ahora leen y escriben en la base. Nueva página Movimientos Automáticos, eliminación de registros y `AutoMoviProcesadorService` para generar movimientos al vencer la fecha de factura. Se inicia la estructura para la API del dólar (`DolarService`, TODOs de caché diario y API en Python).
+
+## Novedades respecto a la Semana 3
+
+### Nuevas librerías
+
+| Librería | Versión | Uso |
+|---|---|---|
+| `@awesome-cordova-plugins/core` | `^9.7.0` | Núcleo de los wrappers de plugins Cordova para Angular. |
+| `@awesome-cordova-plugins/sqlite` | `^9.7.0` | Servicio `SQLite` (registrado como provider en `AppModule`) que usa `BdService` para abrir y consultar la base. |
+| `cordova-sqlite-storage` | `^7.0.0` | Plugin nativo que implementa SQLite en el dispositivo. |
+| `@capacitor/android` | `7.4.4` | Plataforma Android de Capacitor (carpeta `android/`). |
+| `HttpClient` (`@angular/common/http`) | Angular 20 | Habilitado con `provideHttpClient()` en `AppModule` para consumir APIs. |
+
+### Nuevos componentes, páginas y servicios
+
+| Elemento | Tipo | Descripción |
+|---|---|---|
+| `NotFoundPage` (`not-found/`) | Página | Página 404 con imagen animada (`assets/img/doot-sp00ky.gif`) y botón para volver al inicio. |
+| `AutoMovimientosPage` (`auto-movimientos/`) | Página | Listado de suscripciones con filtro de fechas (Angular Material Datepicker), totales y eliminación. |
+| `authGuard` (`guards/auth.guard.ts`) | Guard | Protege las rutas privadas y redirige a `/login` sin sesión. |
+| `BdService` | Servicio | Crea la base `skeletonapp.db` y sus tablas; reúne todo el acceso a datos (usuarios, perfiles, movimientos y movimientos automáticos). |
+| `AutoMoviProcesadorService` | Servicio | Genera movimientos a partir de las suscripciones cuya fecha de factura venció. |
+| `ApiService` | Servicio | Cliente HTTP genérico (`get`, `post`, `put`, `delete`) sobre `environment.apiUrl`. |
+| `DolarService` | Servicio | Estructura inicial (vacía) para el valor del dólar; ver [Pendiente: API del valor del dólar](#pendiente-api-del-valor-del-dólar). |
+
+### Servicios eliminados
+
+- `MovimientoService` y `AutoMoviService`: guardaban los datos solo en memoria y fueron reemplazados por `BdService`.
