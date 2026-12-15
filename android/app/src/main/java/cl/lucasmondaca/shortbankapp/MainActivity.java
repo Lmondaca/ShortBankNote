@@ -1,4 +1,4 @@
-package io.ionic.starter;
+package cl.lucasmondaca.shortbankapp;
 
 import com.getcapacitor.BridgeActivity;
 
