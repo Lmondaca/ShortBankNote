@@ -35,6 +35,13 @@ describe('Login', () => {
     cy.contains('ion-button', 'Iniciar Sesión').should('not.have.attr', 'disabled');
   });
 
+  it('la app corre en un contexto seguro con Web Crypto disponible para validar la contraseña encriptada', () => {
+    cy.window().its('isSecureContext').should('be.true');
+    cy.window().its('crypto.subtle').should('exist');
+  });
+
+  // El login busca el hash guardado en SQLite antes de verificar la contraseña;
+  // sin SQLite en el navegador esa consulta falla y se muestra la alerta.
   it('muestra una alerta al intentar ingresar (sin base de datos nativa disponible en el navegador)', () => {
     cy.get('ion-input[name="usuario"] input').type('juanp');
     cy.get('ion-input[name="contrasena"] input').type('clave123!');

@@ -6,6 +6,7 @@ export interface UsuarioRegistrado {
   nombre: string;
   apellido: string;
   usuario: string;
+  /** Hash generado por CryptoService.hashearContrasena, nunca la contraseña en texto plano. */
   contrasena: string;
 }
 
@@ -69,6 +70,8 @@ export class BdService {
       location: 'default'
     });
 
+    // contrasena guarda el hash PBKDF2 (~90 caracteres). En SQLite el tipo TEXT
+    // no tiene límite de largo, por lo que no requiere ampliar la columna.
     await this.db.executeSql(
       `CREATE TABLE IF NOT EXISTS usuarios (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,7 +140,12 @@ export class BdService {
     );
   }
 
-  async validarCredenciales(usuario: string, contrasena: string): Promise<boolean> {
+  /**
+   * Devuelve el hash de contraseña guardado para el usuario, o null si no existe.
+   * La verificación se hace en la app (CryptoService) porque cada hash tiene su
+   * propia sal y no se puede comparar directamente en la consulta SQL.
+   */
+  async obtenerContrasenaHash(usuario: string): Promise<string | null> {
     await this.listo;
 
     if (!this.db) {
@@ -145,11 +153,15 @@ export class BdService {
     }
 
     const resultado = await this.db.executeSql(
-      'SELECT id FROM usuarios WHERE usuario = ? AND contrasena = ?',
-      [usuario, contrasena]
+      'SELECT contrasena FROM usuarios WHERE usuario = ?',
+      [usuario]
     );
 
-    return resultado.rows.length > 0;
+    if (resultado.rows.length === 0) {
+      return null;
+    }
+
+    return resultado.rows.item(0).contrasena;
   }
 
   async guardarPerfil(perfil: Perfil): Promise<void> {

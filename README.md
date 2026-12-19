@@ -6,8 +6,8 @@ Aplicación móvil para el registro y control de finanzas personales (movimiento
 
 | Página | Ruta | Protegida | Descripción |
 |---|---|---|---|
-| Login | `/login` | No | Inicio de sesión validado contra la base de datos SQLite. |
-| Registro | `/registro` | No | Alta de usuario (nombre, apellido, usuario, contraseña y confirmación) guardado en SQLite. |
+| Login | `/login` | No | Inicio de sesión validado contra el hash de la contraseña guardado en SQLite. |
+| Registro | `/registro` | No | Alta de usuario (nombre, apellido, usuario, contraseña y confirmación) guardado en SQLite, con la contraseña encriptada. |
 | Home | `/home` | Sí | Menú principal con acceso al resto de páginas. |
 | Perfil | `/perfil` | Sí | Datos del usuario (nombre, apellido, nivel de educación, fecha de nacimiento); se cargan desde SQLite al entrar y se guardan con el botón **Guardar**. |
 | Movimiento | `/movimiento` | Sí | Ingreso de un movimiento manual (descripción, monto, tipo débito/crédito y fecha), guardado en SQLite. |
@@ -25,6 +25,14 @@ Aplicación móvil para el registro y control de finanzas personales (movimiento
 - **Monto** (Movimiento y Movimiento Automático): obligatorio y mayor a 0; si no lo es, se muestra el mensaje "El monto debe ser mayor a 0." y no se guarda.
 - **Fecha de nacimiento** (Perfil): la persona debe tener 18 años o más; si no, se muestra "Debes ser mayor de 18 años." y no se guarda.
 
+### Encriptación de contraseñas
+
+- `CryptoService` (`src/app/services/crypto.service.ts`) encripta la contraseña con **PBKDF2-SHA256** (210.000 iteraciones y una sal aleatoria de 16 bytes por usuario) usando la Web Crypto API del navegador/WebView, sin librerías extra.
+- **Registro:** la página llama a `hashearContrasena` y guarda en `usuarios.contrasena` solo el hash, con el formato `pbkdf2$<iteraciones>$<sal base64>$<hash base64>` (unos 90 caracteres). La contraseña en texto plano nunca llega a la base.
+- **Login:** como cada hash tiene su propia sal, ya no se compara en SQL. `BdService.obtenerContrasenaHash` trae el hash del usuario y la página lo valida con `verificarContrasena`, que vuelve a derivar el hash y lo compara en tiempo constante.
+- **Columna `contrasena`:** no requiere ampliar su largo; en SQLite el tipo `TEXT` no tiene límite de tamaño.
+- Los usuarios registrados antes de este cambio (con la contraseña en texto plano) ya no pueden iniciar sesión y deben registrarse de nuevo (o borrar los datos de la app).
+
 ### Sesión y Guard
 
 - `authGuard` (`src/app/guards/auth.guard.ts`) protege las rutas privadas y redirige a `/login` si no hay sesión activa.
@@ -39,7 +47,7 @@ Tablas creadas al iniciar la base (todas asociadas al usuario mediante `usuario`
 
 | Tabla | Campos principales | Uso |
 |---|---|---|
-| `usuarios` | `nombre`, `apellido`, `usuario` (único), `contrasena` | Registro y login. |
+| `usuarios` | `nombre`, `apellido`, `usuario` (único), `contrasena` (hash PBKDF2) | Registro y login (`guardarUsuario`, `obtenerContrasenaHash`). |
 | `perfiles` | `usuario` (único), `nombre`, `apellido`, `nivel_educacion`, `fecha_nacimiento` | Página Perfil (`guardarPerfil`, `obtenerPerfil`). |
 | `movimientos` | `descripcion`, `monto`, `tipo`, `fecha_movimiento`, `fecha_creacion`, `fecha_modificacion` | Páginas Movimiento, Movimientos y Resumen (`agregarMovimiento`, `listarMovimientos`, `eliminarMovimiento`). |
 | `auto_movimientos` | `nombre`, `monto`, `frecuencia` (mensual/anual), `fecha_factura`, `tipo` | Páginas Movimiento Automático, Movimientos Automáticos y Resumen (`agregarAutoMovimiento`, `listarAutoMovimientos`, `eliminarAutoMovimiento`, `actualizarFechaFacturaAutoMovimiento`). |
@@ -133,7 +141,7 @@ El proyecto tiene dos tipos de pruebas:
    ```
 3. Revisar el resultado al final de la salida. Debe indicar que todas pasaron:
    ```
-   TOTAL: 84 SUCCESS
+   TOTAL: 106 SUCCESS
    ```
    Si alguna falla, la salida muestra `FAILED`, el nombre del test y la línea del `expect` que no se cumplió.
 4. (Opcional) Ejecutar las pruebas de una sola página con `--include`:
@@ -146,7 +154,9 @@ Páginas cubiertas con pruebas unitarias:
 
 | Página | Archivo | Qué se valida |
 |---|---|---|
-| Registro | `registro/registro.page.spec.ts` | Campos obligatorios, reglas de usuario y contraseña, confirmación de contraseña, registro exitoso y usuario duplicado. |
+| Registro | `registro/registro.page.spec.ts` | Campos obligatorios, reglas de usuario y contraseña, confirmación de contraseña, registro exitoso guardando el hash (nunca el texto plano), error al encriptar y usuario duplicado. |
+| Login | `login/login.page.spec.ts` | Validación de campos, ingreso con contraseña que coincide con el hash, contraseña incorrecta, usuario inexistente, contraseña guardada en texto plano, error de BD y navegación a `/registro`. |
+| `CryptoService` | `services/crypto.service.spec.ts` | Formato del hash, sal aleatoria, largo del hash, verificación correcta e incorrecta y hashes mal formados. |
 | Perfil | `perfil/perfil.page.spec.ts` | Carga del perfil, cálculo de mayoría de edad (incluye el borde de 18 años exactos), validación de campos y alertas de éxito y error. |
 | Movimiento | `movimiento/movimiento.page.spec.ts` | Monto mayor a 0, guardado, limpieza del formulario y alertas. |
 | Movimientos | `movimientos/movimientos.page.spec.ts` | Carga, totales, filtro por fechas, limpiar filtro y eliminar con confirmación. |
@@ -191,7 +201,8 @@ Pruebas e2e disponibles:
 
 | Archivo | Tests | Qué se valida |
 |---|---|---|
-| `login.cy.ts` | 7 | Redirección de `/` a `/login`, botón deshabilitado con datos inválidos, mensajes de usuario y contraseña, alerta al ingresar y navegación a `/registro`. |
+| `login.cy.ts` | 8 | Redirección de `/` a `/login`, botón deshabilitado con datos inválidos, mensajes de usuario y contraseña, Web Crypto disponible, alerta al ingresar y navegación a `/registro`. |
+| `registro.cy.ts` | 6 | Formulario, botón deshabilitado, mensaje de contraseña corta, contraseñas que no coinciden, Web Crypto disponible y alerta al guardar tras encriptar. |
 | `perfil.cy.ts` | 4 | `authGuard`, usuario de la sesión, error de menor de edad y alerta al guardar. |
 | `movimiento.cy.ts` | 5 | `authGuard`, mensaje de monto, alerta al guardar (verificando la fecha escrita) y navegación a `/movimientos`. |
 | `movimientos.cy.ts` | 4 | `authGuard`, lista vacía y totales en 0, filtro y limpiar filtro. |
@@ -236,7 +247,7 @@ Se dejó preparada la estructura para mostrar el valor del dólar, pero aún no 
   - `resumen/` - Resumen y balance
   - `not-found/` - Página 404
   - `guards/` - `authGuard` para rutas protegidas
-  - `services/` - Servicios compartidos (`UsuarioService` para la sesión, `BdService` para SQLite, `AutoMoviProcesadorService` para generar movimientos desde las suscripciones, `ApiService` para consumo de APIs HTTP, `DolarService` pendiente para el valor del dólar)
+  - `services/` - Servicios compartidos (`UsuarioService` para la sesión, `BdService` para SQLite, `CryptoService` para encriptar contraseñas, `AutoMoviProcesadorService` para generar movimientos desde las suscripciones, `ApiService` para consumo de APIs HTTP, `DolarService` pendiente para el valor del dólar)
   - `**/*.spec.ts` - Pruebas unitarias de cada página
 - `src/testing/` - Utilidades para pruebas unitarias (`sqlite-mock.ts`, reemplazo de SQLite fuera del dispositivo)
 - `cypress/` - Pruebas e2e

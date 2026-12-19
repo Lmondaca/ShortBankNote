@@ -4,11 +4,13 @@ import { AlertController } from '@ionic/angular';
 import { RegistroPage } from './registro.page';
 import { RegistroPageModule } from './registro.module';
 import { BdService } from '../services/bd.service';
+import { CryptoService } from '../services/crypto.service';
 
 describe('RegistroPage', () => {
   let component: RegistroPage;
   let fixture: ComponentFixture<RegistroPage>;
   let bdServiceSpy: jasmine.SpyObj<BdService>;
+  let cryptoServiceSpy: jasmine.SpyObj<CryptoService>;
   let routerSpy: jasmine.SpyObj<Router>;
   let alertCreateSpy: jasmine.Spy;
   let presentSpy: jasmine.Spy;
@@ -17,6 +19,9 @@ describe('RegistroPage', () => {
   // alfanuméricos, contraseña: 9 o más caracteres de cualquier símbolo,
   // confirmación igual a la contraseña).
   const CONTRASENA_VALIDA = 'clave123!';
+  // El spy de CryptoService devuelve un hash predecible para poder comprobar
+  // que se guarda el hash y no la contraseña en texto plano.
+  const hashDe = (contrasena: string) => `hash(${contrasena})`;
 
   function setCamposValidos() {
     component.nombre = 'Juan';
@@ -28,6 +33,8 @@ describe('RegistroPage', () => {
 
   beforeEach(() => {
     bdServiceSpy = jasmine.createSpyObj('BdService', ['guardarUsuario']);
+    cryptoServiceSpy = jasmine.createSpyObj('CryptoService', ['hashearContrasena']);
+    cryptoServiceSpy.hashearContrasena.and.callFake(async (c: string) => hashDe(c));
     routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     presentSpy = jasmine.createSpy('present').and.resolveTo();
     alertCreateSpy = jasmine.createSpy('create').and.resolveTo({ present: presentSpy });
@@ -36,6 +43,7 @@ describe('RegistroPage', () => {
       imports: [RegistroPageModule],
       providers: [
         { provide: BdService, useValue: bdServiceSpy },
+        { provide: CryptoService, useValue: cryptoServiceSpy },
         { provide: Router, useValue: routerSpy },
         { provide: AlertController, useValue: { create: alertCreateSpy } }
       ]
@@ -135,8 +143,9 @@ describe('RegistroPage', () => {
 
       await component.registrar();
 
+      expect(cryptoServiceSpy.hashearContrasena).toHaveBeenCalledWith('aB#4$fG_9');
       expect(bdServiceSpy.guardarUsuario).toHaveBeenCalledWith(
-        jasmine.objectContaining({ contrasena: 'aB#4$fG_9' })
+        jasmine.objectContaining({ contrasena: hashDe('aB#4$fG_9') })
       );
     });
 
@@ -159,9 +168,41 @@ describe('RegistroPage', () => {
         nombre: 'Juan',
         apellido: 'Perez',
         usuario: 'juanp',
-        contrasena: CONTRASENA_VALIDA
+        contrasena: hashDe(CONTRASENA_VALIDA)
       });
       expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+    it('encripta la contraseña y nunca guarda el texto plano', async () => {
+      setCamposValidos();
+      bdServiceSpy.guardarUsuario.and.resolveTo();
+
+      await component.registrar();
+
+      expect(cryptoServiceSpy.hashearContrasena).toHaveBeenCalledOnceWith(CONTRASENA_VALIDA);
+      const guardado = bdServiceSpy.guardarUsuario.calls.mostRecent().args[0];
+      expect(guardado.contrasena).not.toBe(CONTRASENA_VALIDA);
+    });
+
+    it('no encripta ni guarda si la validación falla', async () => {
+      setCamposValidos();
+      component.confirmarContrasena = 'otraClave9';
+
+      await component.registrar();
+
+      expect(cryptoServiceSpy.hashearContrasena).not.toHaveBeenCalled();
+      expect(bdServiceSpy.guardarUsuario).not.toHaveBeenCalled();
+    });
+
+    it('muestra una alerta y no guarda si falla la encriptación', async () => {
+      setCamposValidos();
+      cryptoServiceSpy.hashearContrasena.and.rejectWith(new Error('crypto no disponible'));
+
+      await component.registrar();
+
+      expect(bdServiceSpy.guardarUsuario).not.toHaveBeenCalled();
+      expect(presentSpy).toHaveBeenCalled();
+      expect(routerSpy.navigate).not.toHaveBeenCalled();
     });
 
     it('muestra una alerta y no navega si el usuario ya existe', async () => {
