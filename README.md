@@ -22,6 +22,7 @@ Aplicación móvil para el registro y control de finanzas personales (movimiento
 - **Usuario:** alfanumérico, entre 3 y 8 caracteres.
 - **Contraseña:** cualquier símbolo, mínimo 9 caracteres.
 - En el registro, la contraseña y su confirmación deben coincidir y el nombre de usuario debe ser único.
+- **Descripción** (Movimiento): obligatoria; si está vacía o tiene solo espacios, se muestra la alerta "Datos incorrectos" y no se guarda.
 - **Monto** (Movimiento y Movimiento Automático): obligatorio y mayor a 0; si no lo es, se muestra el mensaje "El monto debe ser mayor a 0." y no se guarda.
 - **Fecha de nacimiento** (Perfil): la persona debe tener 18 años o más; si no, se muestra "Debes ser mayor de 18 años." y no se guarda.
 
@@ -141,7 +142,7 @@ El proyecto tiene dos tipos de pruebas:
    ```
 3. Revisar el resultado al final de la salida. Debe indicar que todas pasaron:
    ```
-   TOTAL: 106 SUCCESS
+   TOTAL: 110 SUCCESS
    ```
    Si alguna falla, la salida muestra `FAILED`, el nombre del test y la línea del `expect` que no se cumplió.
 4. (Opcional) Ejecutar las pruebas de una sola página con `--include`:
@@ -158,7 +159,7 @@ Páginas cubiertas con pruebas unitarias:
 | Login | `login/login.page.spec.ts` | Validación de campos, ingreso con contraseña que coincide con el hash, contraseña incorrecta, usuario inexistente, contraseña guardada en texto plano, error de BD y navegación a `/registro`. |
 | `CryptoService` | `services/crypto.service.spec.ts` | Formato del hash, sal aleatoria, largo del hash, verificación correcta e incorrecta y hashes mal formados. |
 | Perfil | `perfil/perfil.page.spec.ts` | Carga del perfil, cálculo de mayoría de edad (incluye el borde de 18 años exactos), validación de campos y alertas de éxito y error. |
-| Movimiento | `movimiento/movimiento.page.spec.ts` | Monto mayor a 0, guardado, limpieza del formulario y alertas. |
+| Movimiento | `movimiento/movimiento.page.spec.ts` | Descripción obligatoria (no vacía ni solo espacios), monto mayor a 0, guardado, limpieza del formulario y alertas. |
 | Movimientos | `movimientos/movimientos.page.spec.ts` | Carga, totales, filtro por fechas, limpiar filtro y eliminar con confirmación. |
 | Movimiento Automático | `auto-movi/auto-movi.page.spec.ts` | Campos obligatorios, monto mayor a 0, guardado, alertas y navegación al listado. |
 | Movimientos Automáticos | `auto-movimientos/auto-movimientos.page.spec.ts` | Carga, totales, filtro por fechas, limpiar filtro y eliminar con confirmación. |
@@ -204,7 +205,7 @@ Pruebas e2e disponibles:
 | `login.cy.ts` | 8 | Redirección de `/` a `/login`, botón deshabilitado con datos inválidos, mensajes de usuario y contraseña, Web Crypto disponible, alerta al ingresar y navegación a `/registro`. |
 | `registro.cy.ts` | 6 | Formulario, botón deshabilitado, mensaje de contraseña corta, contraseñas que no coinciden, Web Crypto disponible y alerta al guardar tras encriptar. |
 | `perfil.cy.ts` | 4 | `authGuard`, usuario de la sesión, error de menor de edad y alerta al guardar. |
-| `movimiento.cy.ts` | 5 | `authGuard`, mensaje de monto, alerta al guardar (verificando la fecha escrita) y navegación a `/movimientos`. |
+| `movimiento.cy.ts` | 7 | `authGuard`, mensaje de monto, alerta "Datos incorrectos" sin descripción o con solo espacios, alerta al guardar (verificando la fecha escrita) y navegación a `/movimientos`. |
 | `movimientos.cy.ts` | 4 | `authGuard`, lista vacía y totales en 0, filtro y limpiar filtro. |
 | `auto-movi.cy.ts` | 5 | `authGuard`, mensaje de monto, alerta al guardar (verificando la fecha escrita) y navegación a `/auto-movimientos`. |
 | `auto-movimientos.cy.ts` | 4 | `authGuard`, lista vacía y totales en 0, filtro y limpiar filtro. |
