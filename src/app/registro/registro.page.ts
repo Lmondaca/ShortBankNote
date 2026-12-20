@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { BdService } from '../services/bd.service';
+import { CryptoService } from '../services/crypto.service';
 
 @Component({
   selector: 'app-registro',
@@ -23,7 +24,8 @@ export class RegistroPage {
   constructor(
     private router: Router,
     private alertController: AlertController,
-    private bdService: BdService
+    private bdService: BdService,
+    private cryptoService: CryptoService
   ) { }
 
   get contrasenasNoCoinciden(): boolean {
@@ -41,11 +43,13 @@ export class RegistroPage {
       return;
     }
     try {
+      const contrasenaHash = await this.cryptoService.hashearContrasena(this.contrasena);
+
       await this.bdService.guardarUsuario({
         nombre: this.nombre,
         apellido: this.apellido,
         usuario: this.usuario,
-        contrasena: this.contrasena
+        contrasena: contrasenaHash
       });
 
       this.router.navigate(['/login']);

@@ -3,6 +3,7 @@ import { AlertController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { UsuarioService } from '../services/usuario.service';
 import { BdService } from '../services/bd.service';
+import { CryptoService } from '../services/crypto.service';
 import { AutoMoviProcesadorService } from '../services/auto-movi-procesador.service';
 
 @Component({
@@ -24,7 +25,8 @@ export class LoginPage implements OnInit {
     private usuarioService: UsuarioService,
     private alertController: AlertController,
     private bdService: BdService,
-    private autoMoviProcesadorService: AutoMoviProcesadorService
+    private autoMoviProcesadorService: AutoMoviProcesadorService,
+    private cryptoService: CryptoService
   ) { }
 
   ngOnInit() {
@@ -36,7 +38,9 @@ export class LoginPage implements OnInit {
     }
 
     try {
-      const credencialesValidas = await this.bdService.validarCredenciales(this.usuario, this.contrasena);
+      const contrasenaHash = await this.bdService.obtenerContrasenaHash(this.usuario);
+      const credencialesValidas = contrasenaHash !== null &&
+        await this.cryptoService.verificarContrasena(this.contrasena, contrasenaHash);
 
       if (!credencialesValidas) {
         const alert = await this.alertController.create({

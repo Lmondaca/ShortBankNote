@@ -25,13 +25,21 @@ export class MovimientoPage {
   ) { }
 
   async guardar() {
-    if (this.monto === null || this.monto <= 0) {
+    if (!this.descripcion.trim() || this.monto === null ||
+       !Number.isFinite(this.monto) || this.monto <= 0) {
+      const alert = await this.alertController.create({
+        header: 'Datos incorrectos',
+        message: 'Ingresa una descripción y un monto válido.',
+        buttons: ['OK']
+      });
+    
+      await alert.present();
       return;
     }
     try {
       await this.bdService.agregarMovimiento({
         usuario: this.usuarioService.usuario,
-        descripcion: this.descripcion,
+        descripcion: this.descripcion.trim(),
         monto: this.monto ?? 0,
         tipo: this.tipo,
         fechaMovimiento: (this.fechaMovimiento ?? new Date()).toISOString()

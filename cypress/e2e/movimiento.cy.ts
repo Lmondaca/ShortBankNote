@@ -37,6 +37,30 @@ describe('Movimiento', () => {
     cy.contains('ion-note', 'El monto debe ser mayor a 0.').should('not.exist');
   });
 
+  it('muestra la alerta "Datos incorrectos" al guardar sin descripción', () => {
+    loginComo('juanp');
+
+    cy.get('ion-input[name="monto"] input').type('15000');
+    cy.contains('ion-button', 'Guardar').click();
+
+    cy.get('ion-alert').should('be.visible');
+    cy.get('ion-alert').contains('Datos incorrectos');
+    cy.get('ion-alert').contains('Ingresa una descripción y un monto válido.');
+    cy.get('ion-alert').contains('button', 'OK').click();
+    cy.get('ion-alert').should('not.exist');
+  });
+
+  it('muestra la alerta "Datos incorrectos" si la descripción tiene solo espacios', () => {
+    loginComo('juanp');
+
+    cy.get('ion-input[name="descripcion"] input').type('   ');
+    cy.get('ion-input[name="monto"] input').type('15000');
+    cy.contains('ion-button', 'Guardar').click();
+
+    cy.get('ion-alert').should('be.visible');
+    cy.get('ion-alert').contains('Datos incorrectos');
+  });
+
   it('al guardar un movimiento válido, muestra una alerta (sin base de datos nativa disponible en el navegador)', () => {
     loginComo('juanp');
 

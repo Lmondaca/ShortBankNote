@@ -13,6 +13,7 @@ describe('MovimientoPage', () => {
   let presentSpy: jasmine.Spy;
 
   const usuarioMock = { usuario: 'juanp' };
+  const DESCRIPCION_VALIDA = 'Compra supermercado';
 
   beforeEach(() => {
     bdServiceSpy = jasmine.createSpyObj('BdService', ['agregarMovimiento']);
@@ -36,7 +37,55 @@ describe('MovimientoPage', () => {
     expect(component).toBeTruthy();
   });
 
+  function esperarAlertaDatosIncorrectos() {
+    expect(alertCreateSpy).toHaveBeenCalledWith(jasmine.objectContaining({
+      header: 'Datos incorrectos',
+      message: 'Ingresa una descripción y un monto válido.'
+    }));
+    expect(presentSpy).toHaveBeenCalled();
+  }
+
+  describe('guardar - validación de descripción', () => {
+
+    it('no guarda y muestra alerta si la descripción está vacía', async () => {
+      component.descripcion = '';
+      component.monto = 15000;
+
+      await component.guardar();
+
+      expect(bdServiceSpy.agregarMovimiento).not.toHaveBeenCalled();
+      esperarAlertaDatosIncorrectos();
+    });
+
+    it('no guarda y muestra alerta si la descripción tiene solo espacios', async () => {
+      component.descripcion = '   ';
+      component.monto = 15000;
+
+      await component.guardar();
+
+      expect(bdServiceSpy.agregarMovimiento).not.toHaveBeenCalled();
+      esperarAlertaDatosIncorrectos();
+    });
+
+    it('guarda si la descripción tiene texto y el monto es válido', async () => {
+      component.descripcion = 'Pan';
+      component.monto = 1500;
+      bdServiceSpy.agregarMovimiento.and.resolveTo();
+
+      await component.guardar();
+
+      expect(bdServiceSpy.agregarMovimiento).toHaveBeenCalledWith(
+        jasmine.objectContaining({ descripcion: 'Pan' })
+      );
+    });
+  });
+
   describe('guardar - validación de monto', () => {
+
+    beforeEach(() => {
+      // Descripción válida para que solo el monto determine el resultado.
+      component.descripcion = DESCRIPCION_VALIDA;
+    });
 
     it('no guarda si el monto es null', async () => {
       component.monto = null;
@@ -60,6 +109,14 @@ describe('MovimientoPage', () => {
       await component.guardar();
 
       expect(bdServiceSpy.agregarMovimiento).not.toHaveBeenCalled();
+    });
+
+    it('muestra la alerta "Datos incorrectos" si el monto no es válido', async () => {
+      component.monto = 0;
+
+      await component.guardar();
+
+      esperarAlertaDatosIncorrectos();
     });
 
     it('guarda si el monto es un número positivo', async () => {
